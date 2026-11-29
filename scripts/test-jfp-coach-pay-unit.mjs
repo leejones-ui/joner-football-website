@@ -34,10 +34,11 @@ t('Pathway: flat whatever the players, the time or the day', () => {
   assert.equal(priceLine(line({ minutes: 45, date: '2026-10-24' }), { card, group: pw, register: reg(2) }).cents, 5000)
   assert.equal(priceLine(line(), { card: { ...card, pathwayFlat: undefined }, group: pw, register: reg(6) }).cents, null, 'no Pathway rate: never the group rate')
 })
-t('Joners Juniors: one hourly rate, head or shadow, no weekend extra', () => {
+t('Joners Juniors: A$50 a session for every coach, any length, no weekend extra, no card needed', () => {
   const jj = { id: 'J', label: 'Joners Juniors' }
   assert.equal(priceLine(line({ date: '2026-10-24' }), { card, group: jj, register: reg(9) }).cents, 5000)
-  assert.equal(priceLine(line({ kind: 'juniors', groupId: '', minutes: 90 }), { card, group: null, register: null }).cents, 7500)
+  assert.equal(priceLine(line({ kind: 'juniors', groupId: '', minutes: 90 }), { card, group: null, register: null }).cents, 5000)
+  assert.equal(priceLine(line({ kind: 'juniors', groupId: '', minutes: 45 }), { card: null, group: null, register: null }).cents, 5000)
 })
 t('paid upfront and away still counts; ticked players price it and differ from the register as a flag', () => {
   const r = reg(2); r.counted = [...r.present, { rowId: 'x', name: 'Away', mark: 'Absent' }]

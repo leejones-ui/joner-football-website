@@ -159,6 +159,9 @@ export async function registerFor(groupId, date, rowOf) {
 const isWeekend = (iso) => [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay())
 export const isPathwayGroup = (g) => g?.label === 'Pathway' || g?.product === 'pathway'
 const isJJGroup = (g) => g?.label === 'Joners Juniors'
+// Lee, 30 Nov 2026: "All coaches get paid $50 for joners juniors" (flat, per session, cover too).
+export const JJ_SESSION_CENTS = 5000
+export const isJuniorsText = (t) => /\bjun(ior|r)s?\b|joners?\s*juniors?|\bJJ\b/i.test(String(t || ''))
 const hourly = (rate, minutes) => Math.round((rate * minutes) / 60)
 
 // Pure: the price of one invoice line. line: { kind, minutes, date, groupId, note, players? }.
@@ -170,14 +173,9 @@ export function priceLine(line, { card, group, register }) {
   const picked = Array.isArray(line.players) && line.players.length ? line.players.length : 0
   const counted = register?.counted?.length ?? 0
   const tbc = (code, text) => ({ cents: null, basis: text, players: picked || (register?.marked ? counted : null), flags: [{ code, text }] })
+  // Joners Juniors: every coach, A$50 a session, head or covering (Lee, 30 Nov 2026).
+  if (line.kind === 'juniors' || isJJGroup(group)) return { cents: JJ_SESSION_CENTS, basis: `Joners Juniors, ${money(JJ_SESSION_CENTS)} a session (every coach)`, players: null, flags: [] }
   if (!card) return tbc('no-card', 'No rate card yet: Lee sets the amount')
-  const jj = line.kind === 'juniors' || isJJGroup(group)
-  if (jj) {
-    const r = card.jjHead || card.jjShadow
-    if (!r) return tbc('no-rate', 'No agreed Joners Juniors rate: Lee sets the amount')
-    if (card.jjFlat) return { cents: r, basis: `Joners Juniors, ${money(r)} a session`, players: null, flags: [] }
-    return { cents: hourly(r, line.minutes), basis: `Joners Juniors, ${money(r)} an hour`, players: null, flags: [] }
-  }
   if (line.kind === 'devsesh' && !card.devSesh) return tbc('no-rate', 'No agreed Dev Sesh rate: Lee sets the amount')
   if (line.kind === 'analysis' && !card.gameAnalysis) return tbc('no-rate', 'No agreed game analysis rate: Lee sets the amount')
   if (line.kind === 'camp') return tbc('camp', 'Camps: the rate is agreed with Lee before the camp')

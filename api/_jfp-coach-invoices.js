@@ -28,7 +28,7 @@
 import { isSessionType, kvCommand, clean, newId, audit, dateLabel, coachById, coachLabel, formatAud, listGroups, locationFor, sydneyToday, to24h } from './_jfp-store.js'
 import { allHours, HOUR_KINDS, shortNames } from './_jfp-hours.js'
 import { loadRoster } from './_jfp-airtable.js'
-import { isGameAnalysis, getCard, allCards, checkCard, saveCard, getDetails, saveDetails, registerFor, pricePayable, isPathwayGroup, dueMonday, BAND_LABELS } from './_jfp-coach-pay.js'
+import { isGameAnalysis, isJuniorsText, JJ_SESSION_CENTS, getCard, allCards, checkCard, saveCard, getDetails, saveDetails, registerFor, pricePayable, isPathwayGroup, dueMonday, BAND_LABELS } from './_jfp-coach-pay.js'
 const fmtMoney = (c) => `A$${(c / 100).toFixed(2)}`
 import { coachInvoicePdf } from './_jfp-coach-invoice-pdf.js'
 import { sendCoachInvoiceToStaff } from './_jfp-email.js'
@@ -94,7 +94,16 @@ export function editLine(line, edit, { by, role }) {
 // A typed game analysis line takes the coach's agreed rate (Lee, 23 Nov
 // 2026): blank means the agreed amount; a different amount shows as changed.
 export function priceAdded(x, card) {
-  if (x.error || !card?.gameAnalysis || !isGameAnalysis(x)) return x
+  if (x.error) return x
+  // A hand-typed Joners Juniors line ("Joner juniors - 8 on 1", Ruby 28 Nov):
+  // A$50 a session for every coach, not an Extra sessions booking.
+  if (!isGameAnalysis(x) && isJuniorsText(x.description)) {
+    const r = JJ_SESSION_CENTS
+    const out = { ...x, kind: 'juniors', kindLabel: 'Joners Juniors', calcCents: r, cents: x.cents == null ? r : x.cents, basis: `Joners Juniors, ${fmtMoney(r)} a session (every coach)` }
+    if (out.cents !== r) out.flags = [...(out.flags || []), { code: 'edited', text: `Amount typed by hand: Joners Juniors is ${fmtMoney(r)} a session` }]
+    return out
+  }
+  if (!card?.gameAnalysis || !isGameAnalysis(x)) return x
   const r = card.gameAnalysis
   const out = { ...x, calcCents: r, cents: x.cents == null ? r : x.cents, basis: `Game analysis, flat ${fmtMoney(r)}` }
   if (out.cents !== r) out.flags = [...(out.flags || []), { code: 'edited', text: `Amount typed by hand: the agreed game analysis rate is ${fmtMoney(r)}` }]
