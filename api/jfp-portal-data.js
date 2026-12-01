@@ -4749,6 +4749,21 @@ async function handle(req, res) {
       case 'sessionValue': return await sessionValueAction(res, principal, config, body)
       case 'audit': return res.status(200).json({ success: true, entries: await listAudit(Number(body.limit) || 300) })
 
+      // Family pop-up (Lee, 1 Dec 2026): one announcement shown in My account.
+      case 'noticeGet': return res.status(200).json({ success: true, notice: config.familyNotice || null })
+      case 'noticeSave': {
+        if (principal.role !== 'admin') return fail(res, 403, 'Only Lee or Ligia set the family pop-up.')
+        const title = clean(body.title, 80), text = String(body.text || '').replace(/\r/g, '').trim().slice(0, 800)
+        const on = body.on === true
+        if (on && (!title || text.length < 5)) return fail(res, 400, 'Write a title and a message first.')
+        const button = ['holidays', 'camps', 'extra'].includes(body.button) ? body.button : 'none'
+        const before = config.familyNotice || {}
+        const id = !before.id || body.fresh === true ? newId('NT') : before.id
+        const notice = { id, on, title, text, button, updatedAt: new Date().toISOString(), by: principal.name || principal.email }
+        await saveConfig({ familyNotice: notice })
+        await audit({ by: principal.email, action: 'notice.save', target: id, after: { on, title, button, fresh: body.fresh === true } })
+        return res.status(200).json({ success: true, notice })
+      }
       // Hermes access (Lee, 16 Oct 2026): the switch, emails held for Lee's
       // yes, and what Hermes did. Only a signed-in person flips the switch.
       case 'agentAccess': {

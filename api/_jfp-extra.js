@@ -258,7 +258,7 @@ export async function saveSlot({ config, principal, isAdmin, input }) {
   // a 1 on 1 at weekend rates; a 9 year old and a 16 year old can also land in
   // one group). Sessions with players already on them keep how they were made.
   const kindIn = ['oneoff', 'private', 'weekly'].includes(input.kind) ? input.kind : before ? kindOf(before) : input.visibility === 'public' ? 'oneoff' : 'private'
-  if (!options && capacity > 1 && kindIn !== 'private' && !(before && liveBookings(before).length)) return { error: 'A public group is booked by one family for the whole session, with all their players at once. Choose "One family books the whole session" and set the group size, or make it 1 place.' }
+  if (!options && capacity > 1 && kindIn !== 'private' && !(before && liveBookings(before).length)) return { error: 'A public group is booked by one family for the whole session, with all their players at once. Choose "1 on 1 or small group (family picks)" and set the group size, or make it 1 place.' }
   if (before && !options && liveBookings(before).length > capacity) return { error: `${liveBookings(before).length} players are already booked. Remove one first, or keep more places.` }
   const location = clean(input.location, 80)
   if (!location) return { error: 'Where is it?' }

@@ -351,6 +351,8 @@ export function normaliseConfig(input = {}) {
     extraPrices: cleanExtraPrices(input.extraPrices),
     // Email JFP families on a new public extra session: off until Lee says yes (19 Oct 2026).
     extraAnnounce: input.extraAnnounce === true,
+    // Family pop-up in My account (Lee, 1 Dec 2026), set in Settings.
+    familyNotice: input.familyNotice && typeof input.familyNotice === 'object' && /^NT-[0-9A-Za-z-]{4,40}$/.test(input.familyNotice.id || '') ? { id: input.familyNotice.id, on: input.familyNotice.on === true, title: clean(input.familyNotice.title, 80), text: String(input.familyNotice.text || '').slice(0, 800), button: ['holidays', 'camps', 'extra'].includes(input.familyNotice.button) ? input.familyNotice.button : 'none', updatedAt: clean(input.familyNotice.updatedAt, 40), by: clean(input.familyNotice.by, 80) } : null,
     // Email and text a family who has not paid for an extra session, 48 and 24 hours before: off until Lee says yes to the words (16 Nov 2026).
     extraUnpaidFamily: input.extraUnpaidFamily === true,
     // Families see their own coach's profile in My account: off until Lee turns it on (20 Oct 2026).

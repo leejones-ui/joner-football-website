@@ -37,6 +37,7 @@ import { findExisting, removedView, wireRemoved, removedCount } from './jfp-port
 // Card / direct debit on file and auto-charge (claude/card-on-file).
 import { savedPayTag, savedPayDetail, mountAutoChargeEdit, mountSavedPaySettings } from './jfp-portal-autocharge.js'
 import { mountHermesSettings } from './jfp-portal-hermes.js'
+import { mountNoticeSettings } from './jfp-portal-notice.js'
 import { mountCredits } from './jfp-portal-credits.js'
 import { mountLatest, loadLatest, forgetLatest, drawExtraPay } from './jfp-portal-latest.js'
 
@@ -4971,7 +4972,7 @@ async function renderAudit(keep = false) {
 // (label left, control right). Switches save straight away; everything else
 // waits for the Save bar, which only shows when something has changed. The
 // keys, defaults and save actions are the same as before.
-const SETTINGS_SECTIONS = [['term', 'Term and dates'], ['booking', 'Booking and kit'], ['access', 'Sign in and alerts'], ['payments', 'Invoices and payments'], ['locations', 'Locations'], ['hermes', 'Hermes access']]
+const SETTINGS_SECTIONS = [['term', 'Term and dates'], ['booking', 'Booking and kit'], ['access', 'Sign in and alerts'], ['payments', 'Invoices and payments'], ['locations', 'Locations'], ['notice', 'Family pop-up'], ['hermes', 'Hermes access']]
 let settingsDirty = false
 window.addEventListener('beforeunload', (e) => { if (settingsDirty && $('ss-bar')) { e.preventDefault(); e.returnValue = '' } })
 document.addEventListener('click', (e) => {
@@ -5002,6 +5003,7 @@ async function renderSettings() {
       + group('Alerts', row('Booking alert emails', `<textarea class="j-textarea" id="s-staff" rows="3" data-ss>${esc(c.staffEmails.join('\n'))}</textarea>`, { id: 's-staff', hint: 'Lee always gets them. One per line.' })),
     payments: group('Invoices', sw('s-inv-pdf', c.invoice?.attachPdf !== false, 'PDF on fee emails', 'Payment links, family and session invoices') + sw('s-inv-bank', c.invoice?.bankEnabled === true, 'Offer bank transfer', 'Needs the account name, BSB and number below') + row('Account name', inp('s-inv-name', c.invoice?.accountName || '', 'maxlength="80"'), { id: 's-inv-name' }) + row('BSB', inp('s-inv-bsb', c.invoice?.bsb || '', 'inputmode="numeric" maxlength="7"'), { id: 's-inv-bsb', cls: 'is-short' }) + row('Account number', inp('s-inv-acc', c.invoice?.accountNumber || '', 'inputmode="numeric" maxlength="12"'), { id: 's-inv-acc', cls: 'is-short' }) + row('Reference', inp('s-inv-ref', c.invoice?.reference || 'INV-<n> <player>', 'maxlength="40"'), { id: 's-inv-ref', hint: 'Keep &lt;n&gt;, the invoice number' }) + row('ABN', inp('s-inv-abn', c.invoice?.abn || '', 'inputmode="numeric" maxlength="14"'), { id: 's-inv-abn', cls: 'is-short', hint: 'Optional. Shown on invoices when saved.' }))
       + '<section class="ss-group ss-savedpay" id="s-savedpay"></section>',
+    notice: '<section class="ss-group" id="s-notice"></section>',
     hermes: '<section class="ss-group" id="s-hermes"></section>',
     locations: c.locations.map((l) => `<section class="ss-group" data-loc="${esc(l.id)}"><h2>${esc(l.name)}</h2><div class="ss-list">${row('Line under the photo', `<input class="j-input" id="s-loc-${esc(l.id)}-blurb" data-lf="blurb" data-ss value="${esc(l.blurb)}">`, { id: `s-loc-${esc(l.id)}-blurb` })}${row('Photo path', `<input class="j-input" id="s-loc-${esc(l.id)}-photo" data-lf="photo" data-ss value="${esc(l.photo)}">`, { id: `s-loc-${esc(l.id)}-photo` })}${row('Address', `<input class="j-input" id="s-loc-${esc(l.id)}-address" data-lf="address" data-ss value="${esc(l.address)}">`, { id: `s-loc-${esc(l.id)}-address` })}</div></section>`).join(''),
   }
@@ -5029,6 +5031,7 @@ async function renderSettings() {
   // Saved cards, bank accounts and auto-charge switches (claude/card-on-file): saved as they change.
   mountSavedPaySettings($('s-savedpay'), { post, toast })
   mountHermesSettings($('s-hermes'), { post, toast, modal, closeModal })
+  mountNoticeSettings($('s-notice'), { post, toast })
   $('s-skip-add').addEventListener('click', () => { const d = $('s-skip-date').value; if (!d) return toast('Choose a date.'); skips = [...skips.filter((x) => x.date !== d), { date: d, reason: $('s-skip-why').value.trim() || 'No session' }].sort((a, b) => a.date.localeCompare(b.date)); $('s-skip-date').value = ''; $('s-skip-why').value = ''; drawSkips(); markDirty() })
   $('s-hols').addEventListener('click', (e) => { const b = e.target.closest('[data-hol]'); if (!b) return; skips = [...skips.filter((x) => x.date !== b.dataset.hol), { date: b.dataset.hol, reason: b.dataset.why }].sort((a, c2) => a.date.localeCompare(c2.date)); drawSkips(); markDirty(); toast(`${b.dataset.why} added`) })
   // Switches save on their own, sending only their own key (the server keeps the rest).

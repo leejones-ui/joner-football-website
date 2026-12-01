@@ -391,6 +391,8 @@ async function overview(res, parent, body = {}, opts = {}) {
     juniors,
     // Book extra sessions and Book game analysis (round 3).
     extras: await extrasView(config, parent.email, gaEligible(jfpPlayers.flatMap((p) => p.term4))),
+    // Family pop-up (Lee, 1 Dec 2026), set in the portal Settings.
+    notice: config.familyNotice?.on ? { id: config.familyNotice.id, title: config.familyNotice.title, text: config.familyNotice.text, button: config.familyNotice.button } : null,
   })
 }
 

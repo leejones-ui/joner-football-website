@@ -17,6 +17,7 @@ import { renderReports, reportsHomeBlock, unreadReports } from './jfp-account-re
 import { feedbackHomeBlock, feedbackClick } from './jfp-account-feedback.js'
 import { newSessions, markSeen, newSessionsPopup, newSessionsTold } from './jfp-account-new.js'
 import { askWhere } from './jfp-account-where.js'
+import { noticePopup } from './jfp-account-notice.js'
 import { renderCamps, loadCamp, holidayRequest, campsCard, holidayClick, homeTiles, campPopup } from './jfp-account-camps.js'
 import { askTerms, cancelExtraSheet, makeupLine } from './jfp-account-terms.js'
 import { coachRow, coachSheet, renderCoaches } from './jfp-account-coach.js'
@@ -176,7 +177,8 @@ async function start() {
     // straight away"). Otherwise the new sessions pop up, as before.
     // One window on sign in: things to sort first, else the open camp (with
     // any holiday training), else new sessions to book.
-    if (!todoPop()) loadCamp().then(() => {
+    // Then Lee's announcement, if one is on and this family has not seen it (1 Dec 2026).
+    if (!todoPop() && !noticePopup(D, (k) => show(k))) loadCamp().then(() => {
       if (current !== 'home' || document.querySelector('.j-sheet')) return
       if (!D.playerLogin && campPopup((k) => show(k), holidayExtras(D).filter((s) => s.placesLeft > 0))) newSessionsTold(D)
       else newSessionsPopup(D, (k) => show(k))

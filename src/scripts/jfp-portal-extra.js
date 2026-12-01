@@ -226,7 +226,7 @@ function slotForm(ui, d, s, done) {
     ${d.admin ? `<label class="j-field"><span>Coach</span><select class="j-select" id="xf-coach">${d.coaches.map((c) => `<option value="${esc(c.id)}" ${(s?.coachId || S.coachId) === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}
     <div class="j-field"><span>${s ? 'Date' : 'Dates <span class="muted">(tap as many as you like)</span>'}</span><div id="xf-cal"></div></div>
     <div class="j-field"><span>${s ? 'Start' : 'Start times <span class="muted">(each date gets each time)</span>'}</span><div class="xf-times" id="xf-times">${timeBox(to24(s?.time) || '16:30')}${s ? '' : '<button type="button" class="j-btn j-btn-line j-btn-sm" id="xf-time-add">Add another time</button>'}</div></div>
-    <div class="j-field"><span>How families book</span><div class="jp-seg" id="xf-as"><button type="button" data-as="places" aria-pressed="${!s?.whole}">Each player books a place</button><button type="button" data-as="whole" aria-pressed="${Boolean(s?.whole)}">One family books the whole session</button></div>
+    <div class="j-field"><span>How families book</span><div class="jp-seg" id="xf-as"><button type="button" data-as="places" aria-pressed="${Boolean(s && !s.whole)}">Each player books a place</button><button type="button" data-as="whole" aria-pressed="${!s || Boolean(s.whole)}">1 on 1 or small group (family picks)</button></div>
       <p class="muted small" id="xf-as-help" style="margin-top:6px"></p></div>
     <div id="xf-whole" hidden>${optRow('one', s, d, priceText)}${optRow('group', s, d, priceText)}</div>
     <label class="j-field" id="xf-price-wrap"><span>${d.admin ? 'Price' : 'Session'}</span><select class="j-select" id="xf-price">${s ? `<option value="">${d.admin ? `Keep the price, ${esc(s.priceLabel)}` : 'Keep it as it is'}</option>` : ''}${d.prices.map((p) => `<option value="${esc(p.id)}" data-min="${esc(p.durationMin)}" ${s?.priceId === p.id ? 'selected' : ''}>${esc(priceText(p))}</option>`).join('')}</select></label>
@@ -265,7 +265,9 @@ function slotForm(ui, d, s, done) {
   })
   box.querySelector('#xf-times').addEventListener('change', count)
   // Each player books a place, or one family books the whole session (Lee, 27 Oct 2026).
-  let as = s?.whole ? 'whole' : 'places'
+  // A new session defaults to one family booking it, 1 on 1 or a small group,
+  // both ticked, so families get the choice (Lee, 1 Dec 2026, after Sam's holiday slots).
+  let as = s ? (s.whole ? 'whole' : 'places') : 'whole'
   const AS_HELP = { places: 'Each player books their own place, until the places are gone.', whole: 'First come, first served: the first family to book takes the whole session, as 1 on 1 or a group (they name the friends coming). Tick one or both.' }
   const showAs = () => {
     box.querySelectorAll('#xf-as [data-as]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.as === as)))
@@ -282,7 +284,7 @@ function slotForm(ui, d, s, done) {
     const lock = as === 'places' && vis !== 'private' && !(s?.bookings?.length)
     if (lock) cap.value = '1'
     cap.disabled = lock
-    box.querySelector('#xf-as-help').textContent = lock ? 'A public session in places is 1 on 1, 1 place. For a group, choose "One family books the whole session": one family books all their players at once and pays for the whole session.' : AS_HELP[as]
+    box.querySelector('#xf-as-help').textContent = lock ? 'A public session in places is 1 on 1, 1 place. For a group, choose "1 on 1 or small group (family picks)": one family books the session for their players and friends.' : AS_HELP[as]
   }
   box.querySelector('#xf-as').addEventListener('click', (e) => { const b = e.target.closest('[data-as]'); if (b) { as = b.dataset.as; showAs() } })
   let vis = kind0
