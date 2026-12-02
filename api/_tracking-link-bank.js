@@ -148,6 +148,8 @@ export const TRACKING_DESTINATIONS = Object.freeze({
   'technique-test': '/technique-test',
   shop: '/shop',
   // Shopify store (shop.jonerfootball.com), Christmas 2026 apparel and limited caps email.
+  // Main channel YouTube video linked from the December 2026 newsletter.
+  'yt-ronaldinho-cahill': 'https://www.youtube.com/watch?v=axQYlKahQ58',
   'shop-store': 'https://shop.jonerfootball.com/collections/shop-all',
   'shop-headwear': 'https://shop.jonerfootball.com/collections/headwear',
   'shop-cap-red': 'https://shop.jonerfootball.com/products/joner-football-limited-edition-cap-red',
