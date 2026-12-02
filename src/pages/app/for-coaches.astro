@@ -27,6 +27,15 @@ const previewUrl = 'https://app.jonerfootball.com/programs/how-to-use-joner-foot
 const sampleSessionUrl = 'https://app.jonerfootball.com/programs/coaches-session-plan-1-0c96c6'
 const freeBundleUrl = 'https://app.jonerfootball.com/checkout/new?o=226775'
 
+// Hero lines for paid ad visitors: the hero repeats the ad they just watched. Matched on the ad name
+// in utm_content (or ?hook=nobody for previews). Everyone else gets the normal hero.
+const adHooks = [
+  { code: 'NOBODY', head: 'Nobody tells you this when you start coaching.', sub: 'The late nights, the session planning, finding ideas. I have coached for over 20 years, so I put my session plans, voice-over drills and full sessions in one place.' },
+  { code: 'STRUCTURE', head: 'Coach with more structure.', sub: 'Ready-built training sessions and PDF session plans. Open one and take it straight to training.' },
+  { code: 'DRILLS', head: 'Stop collecting drills. Start developing players.', sub: 'Your drills are fine. Your session is what needs a plan. Full sessions built to run, with the coaching points on every one.' },
+  { code: 'HOMEWORK', head: 'Give your players homework that works.', sub: 'Follow-along sessions your players can do at home, and the session plans you run at training.' },
+]
+
 // Coaches Only is included in the Max Plan tier. Monthly and annual use the same checkout IDs as the draft join Max plan.
 const yearlyPrice = '$249.99 USD'
 const monthlyPrice = '$39.99 USD'
@@ -209,6 +218,13 @@ const faqs: Array<{ q: string; a: string }> = [
   }
 ]
 
+// On the page the two price answers show the visitor's own currency (the schema keeps the USD text).
+const jp = (k: string, v: string) => `<span data-jfprice="${k}">${v}</span>`
+const faqPriceHtml: Record<string, string> = {
+  'How much is Coaches Only?': `Coaches Only is included in the Max Plan tier inside the Joner Football App. ${jp('max-monthly', '$39.99')} per month, or ${jp('max-annual', '$249.99')} per year. That works out at ${jp('max-annual-permonth', '$20.83')} per month when billed annually.`,
+  'Can I pay monthly?': `Yes. You can join Coaches Only on a monthly Max Plan at ${jp('max-monthly', '$39.99')} per month, or save by going annual at ${jp('max-annual', '$249.99')} per year.`,
+}
+
 // Populate FAQ schema from the FAQ list above. Has to run after `faqs` is defined.
 faqSchema.mainEntity = faqs.map((f) => ({
   '@type': 'Question',
@@ -228,7 +244,22 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
 {false && shouldReplaceSanityPage(sanityPage) ? (
   <SanityPageRenderer page={sanityPage} />
 ) : (
-<BaseLayout title={title} description={description} canonical="https://jonerfootball.com/app/for-coaches/" ogImage="https://jonerfootball.com/images/coaches-only/coaches-only-hero-updated.webp" schema={[productSchema, coachesBreadcrumbSchema, faqSchema]}>
+<BaseLayout title={title} description={description} canonical="https://jonerfootball.com/app/for-coaches/" ogImage="https://jonerfootball.com/images/coaches-only/coaches-only-hero-updated.webp" schema={[productSchema, coachesBreadcrumbSchema, faqSchema]} adCta={{ href: annualCheckoutUrl, label: 'Get Max, 10% off', planType: 'annual' }}>
+  <script is:inline slot="head">
+    (function () {
+      try {
+        var p = new URLSearchParams(window.location.search || '');
+        var raw = (p.get('hook') || p.get('utm_content') || '').toLowerCase();
+        var hook = '';
+        if (/nobody/.test(raw)) hook = 'NOBODY';
+        else if (/structure/.test(raw)) hook = 'STRUCTURE';
+        else if (/\bh07\b|\bc5\b|collecting|drills are fine/.test(raw)) hook = 'DRILLS';
+        else if (/home drills|homework/.test(raw)) hook = 'HOMEWORK';
+        if (!hook) hook = window.sessionStorage.getItem('jf_coach_hook') || '';
+        if (hook) { window.sessionStorage.setItem('jf_coach_hook', hook); document.documentElement.setAttribute('data-chook', hook); }
+      } catch (e) {}
+    })();
+  </script>
   <main class="coaches-page bg-joner-black text-white">
 
     {/* ========== 1. HERO (compact, sized to match /programmes hero) ========== */}
@@ -251,21 +282,35 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
       </div>
       <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center min-h-[440px] md:min-h-[520px] py-14 md:py-16">
         <div class="max-w-2xl">
-          <h1 class="font-heading text-4xl sm:text-5xl md:text-6xl font-bold text-white uppercase leading-none mb-5">
-            THE COACHES SECTION
-          </h1>
-          <p class="text-gray-200 font-body text-lg md:text-xl max-w-xl mb-7">
-            Lee’s session plans, voice-over drills, coaching PDFs, and full training videos inside the Joner Football App.
-          </p>
+          <div class="chook" data-v="default">
+            <h1 class="font-heading text-4xl sm:text-5xl md:text-6xl font-bold text-white uppercase leading-none mb-5">
+              THE COACHES SECTION
+            </h1>
+            <p class="text-gray-200 font-body text-lg md:text-xl max-w-xl mb-7">
+              Lee’s session plans, voice-over drills, coaching PDFs, and full training videos inside the Joner Football App.
+            </p>
+          </div>
+          {adHooks.map((h) => (
+            <div class="chook" data-v={h.code}>
+              <p class="chook__head font-heading text-4xl sm:text-5xl md:text-6xl font-bold text-white uppercase leading-none mb-5">{h.head}</p>
+              <p class="text-gray-200 font-body text-lg md:text-xl max-w-xl mb-7">{h.sub}</p>
+            </div>
+          ))}
           <p class="coupon-note mb-5" data-meta-coupon-only hidden>
             <span class="coupon-note__tag">10% off</span>
             <span>Coaches Max is 10% off from this ad. The code <strong>FB10</strong> is added for you at checkout.</span>
           </p>
-          <div class="mb-4">
-            <a href="/join" class="btn-red text-base px-8 py-4 inline-flex text-center" data-ga-event="CoachesPageJoinClick">JOIN COACHES ONLY</a>
+          <div class="mb-4 ad-hide">
+            <a href="#max-plan" class="btn-red text-base px-8 py-4 inline-flex text-center" data-ga-event="CoachesPageJoinClick">JOIN COACHES ONLY</a>
           </div>
-          <p class="text-gray-200 font-body text-base">
-            <span class="text-gray-200">From </span><span class="font-heading text-white font-semibold">$20.83 USD</span><span class="text-gray-200"> per month. Max Plan tier. Cancel anytime.</span>
+          <p class="text-gray-200 font-body text-base ad-hide">
+            <span class="text-gray-200">From </span><span class="font-heading text-white font-semibold" data-jfprice="max-annual-permonth">$20.83</span><span class="text-gray-200"> per month, paid yearly. Max Plan tier. Cancel anytime.</span>
+          </p>
+          <div class="mb-4 ad-only ad-block">
+            <a href={annualCheckoutUrl} target="_blank" rel="noopener noreferrer" class="btn-red text-base px-8 py-4 inline-flex text-center" data-meta-checkout-event="CoachesPageAnnualClick" data-meta-plan-type="annual">GET COACHES MAX, 10% OFF</a>
+          </div>
+          <p class="text-gray-200 font-body text-base ad-only ad-block">
+            <span class="font-heading text-white font-semibold" data-jfprice="max-annual-off">$224.99</span> for your first year, was <s data-jfprice="max-annual">$249.99</s>. Full access today. Cancel anytime. <a href="#max-plan" class="underline text-white">Or pay monthly</a>
           </p>
         </div>
       </div>
@@ -524,7 +569,7 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
 
 
     {/* ========== 6. PRICING (Max Plan tier, dual options, value-led) ========== */}
-    <section class="bg-white text-joner-black py-16 md:py-24" data-coaches-pricing>
+    <section id="max-plan" class="bg-white text-joner-black py-16 md:py-24 scroll-mt-16" data-coaches-pricing>
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-12">
           <p class="text-joner-red font-heading text-sm uppercase tracking-widest mb-3">THE MAX PLAN</p>
@@ -534,7 +579,7 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
 
         <p class="coupon-note coupon-note--light max-w-4xl mx-auto mb-8" data-meta-coupon-only hidden>
           <span class="coupon-note__tag">10% off</span>
-          <span>Your ad discount: 10% off either plan. The code <strong>FB10</strong> is already in the checkout. Prices below are before the discount.</span>
+          <span>Your ad discount: 10% off either plan. The code <strong>FB10</strong> is already in the checkout.</span>
         </p>
         {/* Two pricing cards, monthly + annual, with annual marked as best value */}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12">
@@ -542,9 +587,10 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
           <article class="relative bg-gray-50 border border-gray-200 rounded-2xl p-8 flex flex-col">
             <p class="font-heading uppercase tracking-widest text-sm text-gray-500 mb-3">MONTHLY</p>
             <div class="flex items-baseline gap-2 mb-2">
-              <span class="font-heading text-5xl md:text-6xl font-bold text-joner-black">{monthlyPrice.replace(' USD', '')}</span>
-              <span class="font-body text-base text-gray-600">USD / month</span>
+              <span class="font-heading text-5xl md:text-6xl font-bold text-joner-black" data-jfprice="max-monthly">{monthlyPrice.replace(' USD', '')}</span>
+              <span class="font-body text-base text-gray-600">/ month</span>
             </div>
+            <p class="font-body text-sm text-joner-red font-semibold mb-2 ad-only ad-block"><span data-jfprice="max-monthly-off">$35.99</span> for your first payment with your 10% off.</p>
             <p class="font-body text-sm text-gray-500 mb-6">Roll month to month. Cancel anytime.</p>
             <ul class="space-y-3 mb-8 flex-1 font-body text-gray-700">
               <li class="flex gap-2"><span class="text-joner-red">✓</span>Full Coaches Only library</li>
@@ -556,16 +602,17 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
           </article>
 
           <article class="relative bg-joner-black text-white rounded-2xl p-8 flex flex-col shadow-[0_28px_70px_rgba(0,0,0,0.4)] ring-2 ring-joner-red">
-            <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-joner-red text-white font-heading uppercase tracking-widest text-xs px-3 py-1.5 rounded-full">BEST VALUE. SAVE $230/YEAR</span>
+            <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-joner-red text-white font-heading uppercase tracking-widest text-xs px-3 py-1.5 rounded-full">BEST VALUE. SAVE <span data-jfprice="max-save">$230</span>/YEAR</span>
             <p class="font-heading uppercase tracking-widest text-sm text-joner-red mb-3">ANNUAL</p>
             <div class="flex items-baseline gap-2 mb-2">
-              <span class="font-heading text-5xl md:text-6xl font-bold text-white">{yearlyPrice.replace(' USD', '')}</span>
-              <span class="font-body text-base text-gray-400">USD / year</span>
+              <span class="font-heading text-5xl md:text-6xl font-bold text-white" data-jfprice="max-annual">{yearlyPrice.replace(' USD', '')}</span>
+              <span class="font-body text-base text-gray-400">/ year</span>
             </div>
-            <p class="font-body text-sm text-gray-400 mb-6">Works out at <span class="text-white">$20.83/month</span> when billed annually.</p>
+            <p class="font-body text-sm text-white font-semibold mb-2 ad-only ad-block"><span data-jfprice="max-annual-off">$224.99</span> for your first year with your 10% off.</p>
+            <p class="font-body text-sm text-gray-400 mb-6">Works out at <span class="text-white"><span data-jfprice="max-annual-permonth">$20.83</span>/month</span> when billed annually.</p>
             <ul class="space-y-3 mb-8 flex-1 font-body text-gray-300">
               <li class="flex gap-2"><span class="text-joner-red">✓</span>Everything in Monthly</li>
-              <li class="flex gap-2"><span class="text-joner-red">✓</span>Save about $230 vs monthly</li>
+              <li class="flex gap-2"><span class="text-joner-red">✓</span><span>Save about <span data-jfprice="max-save">$230</span> vs monthly</span></li>
               <li class="flex gap-2"><span class="text-joner-red">✓</span>A full season of session plans</li>
               <li class="flex gap-2"><span class="text-joner-red">✓</span>Coaching the Coaches mentorship</li>
             </ul>
@@ -606,7 +653,7 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
                 <span>{faq.q}</span>
                 <span class="text-joner-red text-2xl group-open:rotate-45 transition-transform flex-shrink-0">+</span>
               </summary>
-              <p class="text-gray-700 font-body mt-4 text-base md:text-lg leading-relaxed">{faq.a}</p>
+              <p class="text-gray-700 font-body mt-4 text-base md:text-lg leading-relaxed" set:html={faqPriceHtml[faq.q] || faq.a} />
             </details>
           ))}
         </div>
@@ -614,6 +661,7 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
     </section>
 
 
+    <div class="ad-hide">
     <GeoAnswers
       title="The football app for coaches, explained fast."
       intro="The short version for club coaches, private trainers and academy coaches looking for football session plans and coaching resources."
@@ -642,6 +690,7 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
         { label: '100 Day Program', href: '/programmes' },
       ]}
     />
+    </div>
 
 
     {/* ========== CLOSING CTA (final ask) ========== */}
@@ -659,7 +708,7 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
           <a href={annualCheckoutUrl} target="_blank" rel="noopener noreferrer" class="btn-red text-base px-8 py-4 text-center" data-meta-checkout-event="CoachesPageAnnualClick">MAX ANNUAL (SAVE)</a>
         </div>
         <p class="text-gray-200 font-body text-base">
-          <span class="text-gray-200">From </span><span class="font-heading text-white font-semibold">$20.83 USD</span><span class="text-gray-200"> per month. Cancel anytime.</span>
+          <span class="text-gray-200">From </span><span class="font-heading text-white font-semibold" data-jfprice="max-annual-permonth">$20.83</span><span class="text-gray-200"> per month, paid yearly. Cancel anytime.</span>
         </p>
       </div>
     </section>
@@ -667,7 +716,8 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
   </main>
 
   {/* Sticky mobile CTA: revealed once the user scrolls past the hero. Mirrors the /app pattern. */}
-  <a href="/join" class="coaches-mobile-cta btn-red" data-ga-event="CoachesPageJoinClick">JOIN COACHES ONLY</a>
+  <a href="#max-plan" class="coaches-mobile-cta btn-red ad-hide" data-ga-event="CoachesPageJoinClick">JOIN COACHES ONLY</a>
+  <a href={annualCheckoutUrl} target="_blank" rel="noopener noreferrer" class="coaches-mobile-cta coaches-mobile-cta--ad btn-red" data-meta-checkout-event="CoachesPageAnnualClick" data-meta-plan-type="annual">GET COACHES MAX, 10% OFF</a>
 
   {/* Match the /programmes display typography (Kanit italic), scoped to this page only */}
   <style is:global>
@@ -755,6 +805,14 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
       .coaches-video h2 { font-size: clamp(2rem, 10vw, 3.25rem); }
     }
 
+    .chook { display: none; }
+    .chook[data-v="default"] { display: block; }
+    html[data-paid-ad][data-chook] .chook[data-v="default"] { display: none; }
+    html[data-paid-ad][data-chook="NOBODY"] .chook[data-v="NOBODY"],
+    html[data-paid-ad][data-chook="STRUCTURE"] .chook[data-v="STRUCTURE"],
+    html[data-paid-ad][data-chook="DRILLS"] .chook[data-v="DRILLS"],
+    html[data-paid-ad][data-chook="HOMEWORK"] .chook[data-v="HOMEWORK"] { display: block; }
+    .chook__head { text-wrap: balance; font-weight: 900; letter-spacing: -0.015em; }
     .coupon-note { display: flex; align-items: center; gap: 12px; max-width: 560px; padding: 12px 14px; border: 1.5px solid #E8000D; border-radius: 12px; background: rgba(232, 0, 13, 0.1); color: #fff; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.4; }
     .coupon-note--light { background: #fff5f5; color: #0A0A0A; }
     .coupon-note[hidden] { display: none; }
@@ -771,7 +829,9 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
       text-align: center;
     }
     .coaches-mobile-cta.is-revealed { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .coaches-mobile-cta--ad { display: none !important; }
     @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+      html[data-paid-ad] .coaches-mobile-cta--ad { display: inline-flex !important; }
       .coaches-mobile-cta { display: inline-flex; }
       body { padding-bottom: 90px; }
     }
@@ -806,17 +866,21 @@ const sanityPage = await fetchSanityPage('app-for-coaches')
     })();
 
     ;(function () {
-      var cta = document.querySelector('.coaches-mobile-cta');
-      if (!cta || !('IntersectionObserver' in window)) return;
+      var ctas = Array.prototype.slice.call(document.querySelectorAll('.coaches-mobile-cta'));
+      if (!ctas.length || !('IntersectionObserver' in window)) return;
       var trigger = document.querySelector('.coaches-hero');
       if (!trigger) return;
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
-          cta.classList.toggle('is-revealed', !entry.isIntersecting);
+          ctas.forEach(function (cta) { cta.classList.toggle('is-revealed', !entry.isIntersecting); });
         });
       }, { threshold: 0, rootMargin: '-40px 0px 0px 0px' });
       io.observe(trigger);
     })();
+  </script>
+  <script>
+    import { fillAdPrices } from '../../scripts/adPrices'
+    fillAdPrices()
   </script>
 </BaseLayout>
 )}

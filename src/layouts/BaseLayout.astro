@@ -26,6 +26,9 @@ export interface Props {
   // An installable page (the family account) brings its own manifest.
   manifest?: string
   themeColor?: string
+  // Pages that paid ads land on (same URL as the normal page). A visitor who arrives from a
+  // paid Meta ad gets a clean layout: no site menu or footer, just a logo and this one button.
+  adCta?: { href: string; label: string; planType?: 'monthly' | 'annual' }
 }
 
 const {
@@ -44,6 +47,7 @@ const {
   noTracking = false,
   manifest = '/site.webmanifest?v=20260526-original-logo-v2',
   themeColor = '#000000',
+  adCta,
 } = Astro.props
 
 const siteUrl = 'https://jonerfootball.com'
@@ -178,6 +182,42 @@ const allSchemas = schema
     ))}
 
     <slot name="head" />
+    {adCta && (
+      <Fragment>
+        <script is:inline>
+          // Same test as isPaidMetaClick below, run before first paint so the clean ad layout never flashes.
+          (function () {
+            try {
+              var p = new URLSearchParams(window.location.search || '');
+              var s = String(p.get('utm_source') || '').toLowerCase();
+              var m = String(p.get('utm_medium') || '').toLowerCase();
+              var meta = s === 'fb' || s === 'ig' || s === 'an' || s.indexOf('facebook') === 0 || s.indexOf('instagram') === 0 || s.indexOf('meta') === 0;
+              var paid = meta && (m.indexOf('paid') !== -1 || p.get('ad_id') || p.get('adset_id') || p.get('campaign_id'));
+              if (paid) window.sessionStorage.setItem('jf_paid_ad', '1');
+              else if (window.sessionStorage.getItem('jf_paid_ad') === '1') paid = true;
+              if (paid) document.documentElement.setAttribute('data-paid-ad', '');
+            } catch (e) {}
+          })();
+        </script>
+        <style is:inline>
+          .ad-only { display: none !important; }
+          html[data-paid-ad] .ad-only { display: revert !important; }
+          html[data-paid-ad] .ad-only.ad-flex { display: flex !important; }
+          html[data-paid-ad] .ad-only.ad-block { display: block !important; }
+          html[data-paid-ad] .ad-only.ad-iflex { display: inline-flex !important; }
+          html[data-paid-ad] .ad-hide,
+          html[data-paid-ad] #main-nav,
+          html[data-paid-ad] body > footer:not(.jf-adfoot),
+          html[data-paid-ad] #mobile-sticky-app-cta { display: none !important; }
+          .jf-adbar { align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #0A0A0A; border-bottom: 1px solid #1f1f1f; position: sticky; top: 0; z-index: 40; }
+          .jf-adbar img { height: 40px; width: auto; display: block; }
+          .jf-adbar a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #E8000D; color: #fff; font: 800 15px/1 Inter, system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
+          .jf-adfoot { padding: 32px 16px 96px; text-align: center; background: #0A0A0A; color: #8a8a8a; font: 400 13px/1.5 Inter, system-ui, sans-serif; border-top: 1px solid #1f1f1f; }
+          .jf-adfoot p { margin: 0 0 6px; }
+          .jf-adfoot a { color: #b0b0b0; margin: 0 8px; }
+        </style>
+      </Fragment>
+    )}
     {recaptchaSiteKey && (
       <style is:inline>
         .grecaptcha-badge {
@@ -239,11 +279,23 @@ const allSchemas = schema
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:bg-red-600 focus:text-white focus:px-4 focus:py-2 focus:z-50 focus:rounded">
       Skip to content
     </a>
+    {adCta && (
+      <header class="jf-adbar ad-only ad-flex">
+        <img src="/images/joner-logo-white-nav.png" alt="Joner Football" width="40" height="40" />
+        <a href={adCta.href} target="_blank" rel="noopener noreferrer" data-meta-plan-type={adCta.planType}>{adCta.label}</a>
+      </header>
+    )}
     {!hideChrome && <Nav />}
     <main id="main-content">
       <slot />
     </main>
     {!hideChrome && <Footer hideBookNow={hideFooterBookNow} hideSignup={hideFooterSignup} />}
+    {adCta && (
+      <footer class="jf-adfoot ad-only ad-block">
+        <p>Joner Football. Coached by Lee Jones.</p>
+        <p><a href="/privacy">Privacy</a> <a href="/terms">Terms</a></p>
+      </footer>
+    )}
 
     {!noTracking && (
       <Fragment>
@@ -903,6 +955,8 @@ const allSchemas = schema
           // the coupon at checkout), so nobody else sees a code they cannot use.
           if (META_AD_COUPON && isPaidMetaClick(appendFirstTouchParams(collectTrackingParams()))) {
             document.querySelectorAll('[data-meta-coupon-only]').forEach(function (el) { el.hidden = false; });
+            // Keep the clean ad layout and the coupon note in step (a returning ad visitor has no tags in the URL).
+            document.documentElement.setAttribute('data-paid-ad', '');
           }
 
           // Paid Meta visitors came to buy: take free-offer exits (like the coaches

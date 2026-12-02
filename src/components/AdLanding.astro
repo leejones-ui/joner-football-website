@@ -20,10 +20,12 @@ interface Props {
   programs: Program[]
   quotes: Quote[]
   promiseFirst?: boolean
+  // Test (2 Dec 2026): show the annual option right under the main hero button. Annual is what pays back the ads.
+  annualBeside?: boolean
   faqs: Faq[]
 }
 
-const { title, audience, hooks, problemHead, problemBody, steps, programs, quotes, promiseFirst = false, faqs } = Astro.props
+const { title, audience, hooks, problemHead, problemBody, steps, programs, quotes, promiseFirst = false, annualBeside = false, faqs } = Astro.props
 const defaultHook = hooks.find((h) => h.code === 'default') || hooks[0]
 const monthlyUrl = 'https://app.jonerfootball.com/checkout/new?o=230699'
 const annualUrl = 'https://app.jonerfootball.com/checkout/new?o=183092'
@@ -103,6 +105,12 @@ const hookPhotos = Object.fromEntries(hooks.map((h) => [h.code, { photo: h.photo
         ))}
         <a href={monthlyUrl} class="lp-cta" data-meta-plan-type="monthly" id="lp-hero-cta">Start 7 days free</a>
         <p class="lp-fine">Plus plan. Then <span data-price="plus-monthly">$19.99</span> a month. Cancel before day 7 and you pay nothing.</p>
+        {annualBeside && (
+          <Fragment>
+            <a href={annualUrl} class="lp-cta lp-cta--ghost" data-meta-plan-type="annual" data-cta-section="hero-annual">Or go annual, 7 days free</a>
+            <p class="lp-fine"><span data-price="plus-annual">$179.99</span> a year, with my 100 day promise: follow the plan for 100 days and if they don't improve, the next 100 days are free.</p>
+          </Fragment>
+        )}
         <ul class="lp-facts" aria-label="Quick facts">
           <li>Every session filmed</li>
           <li>iPhone, Android, web</li>
@@ -256,6 +264,7 @@ const hookPhotos = Object.fromEntries(hooks.map((h) => [h.code, { photo: h.photo
 
   .lp-cta { display: flex; align-items: center; justify-content: center; min-height: 58px; width: 100%; max-width: 420px; background: var(--red); color: #fff; font: 800 18px/1 var(--font-body); border-radius: 12px; text-decoration: none; letter-spacing: .01em; -webkit-tap-highlight-color: transparent; }
   .lp-cta:active { transform: translateY(1px); }
+  .lp-cta--ghost { margin-top: 14px; background: transparent; border: 2px solid #fff; }
   .lp-fine { font-size: 14px; color: var(--muted); margin: 10px 0 0; line-height: 1.45; }
   .lp-facts { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 20px 0 0; }
   .lp-facts li { font-size: 13px; font-weight: 600; color: #ddd; border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; }
