@@ -105,6 +105,7 @@ const hookPhotos = Object.fromEntries(hooks.map((h) => [h.code, { photo: h.photo
         ))}
         <a href={monthlyUrl} class="lp-cta" data-meta-plan-type="monthly" id="lp-hero-cta">Start 7 days free</a>
         <p class="lp-fine">Plus plan. Then <span data-price="plus-monthly">$19.99</span> a month. Cancel before day 7 and you pay nothing.</p>
+        <p class="lp-fine" data-meta-coupon-only hidden>From this ad you get 10% off your first payment: <span data-price="plus-monthly-off">$17.99</span> monthly or <span data-price="plus-annual-off">$161.99</span> annual.</p>
         {annualBeside && (
           <Fragment>
             <a href={annualUrl} class="lp-cta lp-cta--ghost" data-meta-plan-type="annual" data-cta-section="hero-annual">Or go annual, 7 days free</a>
@@ -393,6 +394,10 @@ const hookPhotos = Object.fromEntries(hooks.map((h) => [h.code, { photo: h.photo
     const p = plusPrices[region] || plusPrices.US
     document.querySelectorAll<HTMLElement>('[data-price="plus-monthly"]').forEach((el) => { el.textContent = p.symbol + p.monthly.toFixed(2) })
     document.querySelectorAll<HTMLElement>('[data-price="plus-annual"]').forEach((el) => { el.textContent = p.symbol + p.annual.toFixed(2) })
+    // The 10% ad code (FB10) comes off the first payment on every plan.
+    const off = (n: number) => (Math.round(n * 90) / 100).toFixed(2)
+    document.querySelectorAll<HTMLElement>('[data-price="plus-monthly-off"]').forEach((el) => { el.textContent = p.symbol + off(p.monthly) })
+    document.querySelectorAll<HTMLElement>('[data-price="plus-annual-off"]').forEach((el) => { el.textContent = p.symbol + off(p.annual) })
   }
 
   showPrices(regionFromTimezone())
