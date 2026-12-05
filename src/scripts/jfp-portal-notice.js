@@ -30,3 +30,27 @@ export async function mountNoticeSettings(el, { post, toast }) {
     toast(s.data.notice.on ? 'Saved. Families see it next time they open My account.' : 'Saved. The pop-up is off.')
   })
 }
+
+// Settings > Joner Wrapped (Lee, 5 Dec 2026): families see their player's
+// term in numbers (sessions, hours, streak) with a share image, in My account.
+// Staff can always see it through See their account before it goes on.
+export async function mountWrappedSettings(after, { post, toast }) {
+  if (!after) return
+  const el = document.createElement('section')
+  el.className = after.className
+  el.id = 's-wrapped'
+  after.after(el)
+  const r = await post('wrappedSwitch')
+  if (!r.ok) { el.innerHTML = `<h2>Joner Wrapped</h2><p class="small">${esc(r.data.error || 'Could not load.')}</p>`; return }
+  el.innerHTML = `<h2>Joner Wrapped</h2>
+    <p class="small" style="margin:0 0 10px">Each player's term in numbers: sessions, minutes and hours, best run, extra sessions, their player type and a badge, with a Share button that makes an Instagram story image (first name only). Built from the coach registers. Check it first with See their account. Nothing is emailed or texted.</p>
+    <div class="ss-list"><div class="ss-row is-switch"><div class="ss-lbl"><label for="wr-on">Show it to families</label><small>Adds Joner Wrapped to My account and a card on Home</small></div><div class="ss-ctl"><label class="ss-switch"><input type="checkbox" role="switch" id="wr-on" ${r.data.on ? 'checked' : ''}><span></span></label></div></div></div>`
+  el.querySelector('#wr-on').addEventListener('change', async (e) => {
+    const box = e.currentTarget
+    box.disabled = true
+    const s = await post('wrappedSwitch', { on: box.checked })
+    box.disabled = false
+    if (!s.ok) { box.checked = !box.checked; return toast(s.data.error || 'Could not save.') }
+    toast(s.data.on ? 'Joner Wrapped is on for families.' : 'Joner Wrapped is off for families.')
+  })
+}

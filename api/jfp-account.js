@@ -57,6 +57,7 @@ import { prepaidOf } from './_jfp-store.js'
 import { announcementsFor, markAnnouncementsRead } from './_jfp-announce.js'
 import { familyMakeups, makeupRequest, sessionOffMap } from './_jfp-makeups.js'
 import { attendanceFor } from './_jfp-attendance-view.js'
+import { wrappedView } from './_jfp-wrapped.js'
 import { playerLoginOf, loginsForFamily, setPlayerLogin, removePlayerLogin, PLAYER_MIN_AGE } from './_jfp-player-logins.js'
 import { pushView, saveSub, dropSub, setPrefs } from './_jfp-push.js'
 import { roleFor } from './_jfp-people.js'
@@ -392,6 +393,8 @@ async function overview(res, parent, body = {}, opts = {}) {
     // Book extra sessions and Book game analysis (round 3).
     extras: await extrasView(config, parent.email, gaEligible(jfpPlayers.flatMap((p) => p.term4))),
     // Family pop-up (Lee, 1 Dec 2026), set in the portal Settings.
+    // Joner Wrapped (Lee, 5 Dec 2026): families while Lee has it on in Settings; staff any time in See their account.
+    wrapped: (config.wrappedFamilies === true || parent.viewAs) && !opts.player ? await wrappedView({ config, email: parent.email, players, groups }).catch((e) => { console.error('jfp wrapped failed', e); return null }) : null,
     notice: config.familyNotice?.on ? { id: config.familyNotice.id, title: config.familyNotice.title, text: config.familyNotice.text, button: config.familyNotice.button } : null,
   })
 }
@@ -1229,6 +1232,12 @@ export default async function handler(req, res) {
     const login = await playerLoginOf(parent.email)
     if (login) return await playerAction(req, res, login, body)
     if (body.action === 'playerLoginSet' || body.action === 'playerLoginRemove') return await playerLoginAction(res, parent, body)
+    // Joner Wrapped (Lee, 5 Dec 2026): count opens, shares and saves, so Lee sees if it spreads.
+    if (body.action === 'wrappedEvent') {
+      const kind = ['open', 'share', 'save'].includes(body.kind) ? body.kind : ''
+      if (kind) await kvPipeline([['HINCRBY', 'jfp:wrapped:stats', kind, '1'], ['HSET', `jfp:wrapped:${kind}`, parent.email, new Date().toISOString()]]).catch(() => {})
+      return res.status(200).json({ success: true })
+    }
     if (body.action === 'announceRead') return res.status(200).json({ success: true, read: await markAnnouncementsRead(parent.email, body.ids) })
     if (REPORT_FAMILY.has(body.action)) return await reportsAction(res, parent.email, null, body)
     if (body.action === 'noteRead') { const config = await getConfig(); const rows = familyFor(parent.email, await loadRoster(), config.termStart).players.flatMap((p) => p.term4); return res.status(200).json({ success: true, read: await markFamilyNotesRead(parent.email, body.ids, new Set(rows.map((r) => r.id))) }) }

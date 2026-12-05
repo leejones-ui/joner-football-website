@@ -17,6 +17,7 @@ import { renderReports, reportsHomeBlock, unreadReports } from './jfp-account-re
 import { feedbackHomeBlock, feedbackClick } from './jfp-account-feedback.js'
 import { newSessions, markSeen, newSessionsPopup, newSessionsTold } from './jfp-account-new.js'
 import { askWhere } from './jfp-account-where.js'
+import { hasWrapped, wrappedHomeCard, renderWrapped, stopWrapped } from './jfp-account-wrapped.js'
 import { noticePopup } from './jfp-account-notice.js'
 import { renderCamps, loadCamp, holidayRequest, campsCard, holidayClick, homeTiles, campPopup } from './jfp-account-camps.js'
 import { askTerms, cancelExtraSheet, makeupLine } from './jfp-account-terms.js'
@@ -28,7 +29,7 @@ let D = null
 let PROF = null
 // Fees (14 Oct 2026): read when the Fees tab first opens, again after each load.
 let FEES = null
-const PANELS = ['home', 'sessions', 'fees', 'family', 'news', 'notes', 'reports', 'alerts', 'info', 'waivers', 'cancel', 'keep', 'term', 'coaches', 'holidays', 'camps', 'extra', 'analysis', 'videos', 'app', 'contact']
+const PANELS = ['home', 'sessions', 'fees', 'family', 'news', 'notes', 'reports', 'alerts', 'info', 'waivers', 'cancel', 'keep', 'term', 'coaches', 'holidays', 'camps', 'extra', 'analysis', 'videos', 'app', 'contact', 'wrapped']
 let current = 'home'
 const KIT_URL = 'https://www.besteamsport.com.au/collections/joner-football'
 const IMG = '/images/jfp-account'
@@ -304,6 +305,7 @@ function nav() {
       { key: 'news', label: 'Announcements', icon: 'bell', count: unreadNews() },
       notesItem,
       reportsItem,
+      ...(hasWrapped(D) ? [{ key: 'wrapped', label: 'Joner Wrapped', icon: 'spark' }] : []),
     ] },
     { label: 'Manage', items: [
       { key: 'cancel', label: "Can't make it", icon: 'xcircle' },
@@ -470,6 +472,9 @@ function installSheet() {
 }
 function show(panel, { keepScroll = false } = {}) {
   if (!PANELS.includes(panel)) panel = 'home'
+  if (panel !== 'wrapped') stopWrapped()
+  // Opening Joner Wrapped again starts the story from the top.
+  if (panel === 'wrapped' && current !== 'wrapped') { const w = document.querySelector('[data-pane="wrapped"]'); if (w) delete w.dataset.drawn }
   current = panel
   document.querySelectorAll('[data-pane]').forEach((x) => { x.hidden = x.dataset.pane !== panel })
   document.querySelectorAll('#ja-nav [data-go], #ja-tabs [data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === panel ? 'page' : 'false'))
@@ -488,7 +493,7 @@ function show(panel, { keepScroll = false } = {}) {
 const pane = (k) => document.querySelector(`[data-pane="${k}"]`)
 // Read notes or a report: the badges and Home's New cards update (28 Oct 2026).
 function afterRead() { renderShell(); const h = pane('home'); if (h) { delete h.dataset.drawn; if (current === 'home') drawPane('home') } }
-const DRAW = { home: () => renderHome(), sessions: () => renderSessions(), fees: () => renderFees(), family: () => renderFamily(), news: () => renderNews(), info: () => renderInfo(), waivers: () => renderWaivers(), cancel: () => renderCancel(), keep: () => renderKeep(), term: () => renderTerm(), coaches: () => renderCoaches(pane('coaches'), D), holidays: () => renderHolidays(), camps: () => renderCamps(pane('camps')), extra: () => renderExtraPage(), analysis: () => renderAnalysis(pane('analysis'), D), videos: () => renderVideos(), app: () => renderApp(), contact: () => renderContact(), notes: () => renderNotes(pane('notes'), D, afterRead), reports: () => renderReports(pane('reports'), D, afterRead), alerts: () => renderAlerts(pane('alerts'), D) }
+const DRAW = { home: () => renderHome(), sessions: () => renderSessions(), fees: () => renderFees(), family: () => renderFamily(), news: () => renderNews(), info: () => renderInfo(), waivers: () => renderWaivers(), cancel: () => renderCancel(), keep: () => renderKeep(), term: () => renderTerm(), coaches: () => renderCoaches(pane('coaches'), D), holidays: () => renderHolidays(), camps: () => renderCamps(pane('camps')), extra: () => renderExtraPage(), analysis: () => renderAnalysis(pane('analysis'), D), videos: () => renderVideos(), app: () => renderApp(), contact: () => renderContact(), notes: () => renderNotes(pane('notes'), D, afterRead), reports: () => renderReports(pane('reports'), D, afterRead), alerts: () => renderAlerts(pane('alerts'), D), wrapped: () => renderWrapped(pane('wrapped'), D) }
 function drawPane(panel) { DRAW[panel]?.(); const el = document.querySelector(`[data-pane="${panel}"]`); if (el) el.dataset.drawn = '1' }
 
 function render() {
@@ -708,7 +713,7 @@ function renderHome() {
   const tiers = new Set(unpaid.map((x) => x.tier))
   const headline = tiers.size > 1 ? `${N?.name}: your early price` : tiers.has('loyal') ? `${N?.name}: first week free` : unpaid.every((x) => x.normalCents - x.fullCents === 5000) ? `${N?.name}: A$50 off per player` : `${N?.name}: your early price`
   const offerBanner = unpaid.length ? `<button type="button" class="ja-strip is-pay" data-go="keep" style="margin:0 0 14px"><span class="n">${ic('lock')}</span><span class="ja-mr-tx"><b>${esc(headline)}</b><small>${esc(N.family ? `${N.family.label} instead of ${N.family.normalLabel}` : `${unpaid[0].fullLabel} instead of ${unpaid[0].normalLabel}`)}${N.offerUntilLabel ? `, pay in full by ${esc(N.offerUntilLabel)}` : ''}</small></span></button>` : ''
-  el.innerHTML = `${head}${offerBanner}${tilesHtml()}${guideCard()}
+  el.innerHTML = `${head}${offerBanner}${wrappedHomeCard(D)}${tilesHtml()}${guideCard()}
     <div class="ja-home">
       <div class="ja-stack"><p class="ja-label">Next up</p>${nextBlock}${doneBlock}</div>
       <div class="ja-stack">${D.playerLogin ? playerWaiverStep() : strip ? `<p class="ja-label">To do</p>${strip}` : `<div class="ja-strip is-done">${ic('check')}<span class="ja-mr-tx"><b>All sorted</b><small>Nothing to sign or pay right now.</small></span></div>`}${feedbackHomeBlock(D)}${reportsHomeBlock(D)}${bookedExtrasBlock(D)}${makeupsHomeBlock(D)}${notesHomeBlock(D)}${newsBlock()}

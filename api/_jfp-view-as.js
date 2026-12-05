@@ -19,7 +19,7 @@ const key = (t) => `jfp:viewas:${t}`
 export const VIEW_READ = new Set(['overview', 'fees', 'profiles', 'reports', 'reportPdf', 'receiptPdf', 'invoicePdf', 'appAccessState'])
 // "Seen" stamps the page sends on its own: answered without writing, so the
 // family still sees their new notes, reports and announcements as new.
-export const VIEW_QUIET = new Set(['noteRead', 'announceRead', 'reportRead', 'sessionsSeen', 'pushState'])
+export const VIEW_QUIET = new Set(['wrappedEvent', 'noteRead', 'announceRead', 'reportRead', 'sessionsSeen', 'pushState'])
 
 // The first version (59f5292) used a browser-wide cookie; this clears it.
 export const viewCookie = (token, maxAge = SECONDS) => `${VIEW_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`

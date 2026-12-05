@@ -4764,6 +4764,18 @@ async function handle(req, res) {
         await audit({ by: principal.email, action: 'notice.save', target: id, after: { on, title, button, fresh: body.fresh === true } })
         return res.status(200).json({ success: true, notice })
       }
+      // Joner Wrapped (Lee, 5 Dec 2026): show it to families in My account.
+      case 'wrappedSwitch': {
+        if (principal.role !== 'admin') return fail(res, 403, 'Only Lee or Ligia switch Joner Wrapped on.')
+        if (typeof body.on === 'boolean') {
+          await saveConfig({ wrappedFamilies: body.on })
+          // Switching on works out the "out-trained" comparison now, so the first families do not wait for it.
+          if (body.on) { const W = await import('./_jfp-wrapped.js'); await W.termDistribution(config, await listGroups(), { fresh: true }).catch((e) => console.error('jfp wrapped dist failed', e)) }
+          await audit({ by: principal.email, action: 'wrapped.switch', target: 'config', after: { on: body.on } })
+          return res.status(200).json({ success: true, on: body.on })
+        }
+        return res.status(200).json({ success: true, on: config.wrappedFamilies === true })
+      }
       // Hermes access (Lee, 16 Oct 2026): the switch, emails held for Lee's
       // yes, and what Hermes did. Only a signed-in person flips the switch.
       case 'agentAccess': {

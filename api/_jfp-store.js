@@ -355,6 +355,8 @@ export function normaliseConfig(input = {}) {
     familyNotice: input.familyNotice && typeof input.familyNotice === 'object' && /^NT-[0-9A-Za-z-]{4,40}$/.test(input.familyNotice.id || '') ? { id: input.familyNotice.id, on: input.familyNotice.on === true, title: clean(input.familyNotice.title, 80), text: String(input.familyNotice.text || '').slice(0, 800), button: ['holidays', 'camps', 'extra'].includes(input.familyNotice.button) ? input.familyNotice.button : 'none', updatedAt: clean(input.familyNotice.updatedAt, 40), by: clean(input.familyNotice.by, 80) } : null,
     // Email and text a family who has not paid for an extra session, 48 and 24 hours before: off until Lee says yes to the words (16 Nov 2026).
     extraUnpaidFamily: input.extraUnpaidFamily === true,
+    // Joner Wrapped in My account (Lee, 5 Dec 2026): off until Lee switches it on in Settings.
+    wrappedFamilies: input.wrappedFamilies === true,
     // Families see their own coach's profile in My account: off until Lee turns it on (20 Oct 2026).
     coachProfilesFamilies: input.coachProfilesFamilies === true,
     // Player report reminders to coaches, Lee and Ligia in week 9: off until Lee says yes to the words (20 Oct 2026).

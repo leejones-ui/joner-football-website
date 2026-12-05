@@ -37,7 +37,7 @@ import { findExisting, removedView, wireRemoved, removedCount } from './jfp-port
 // Card / direct debit on file and auto-charge (claude/card-on-file).
 import { savedPayTag, savedPayDetail, mountAutoChargeEdit, mountSavedPaySettings } from './jfp-portal-autocharge.js'
 import { mountHermesSettings } from './jfp-portal-hermes.js'
-import { mountNoticeSettings } from './jfp-portal-notice.js'
+import { mountNoticeSettings, mountWrappedSettings } from './jfp-portal-notice.js'
 import { mountCredits } from './jfp-portal-credits.js'
 import { mountLatest, loadLatest, forgetLatest, drawExtraPay } from './jfp-portal-latest.js'
 
@@ -5032,6 +5032,7 @@ async function renderSettings() {
   mountSavedPaySettings($('s-savedpay'), { post, toast })
   mountHermesSettings($('s-hermes'), { post, toast, modal, closeModal })
   mountNoticeSettings($('s-notice'), { post, toast })
+  mountWrappedSettings($('s-notice'), { post, toast })
   $('s-skip-add').addEventListener('click', () => { const d = $('s-skip-date').value; if (!d) return toast('Choose a date.'); skips = [...skips.filter((x) => x.date !== d), { date: d, reason: $('s-skip-why').value.trim() || 'No session' }].sort((a, b) => a.date.localeCompare(b.date)); $('s-skip-date').value = ''; $('s-skip-why').value = ''; drawSkips(); markDirty() })
   $('s-hols').addEventListener('click', (e) => { const b = e.target.closest('[data-hol]'); if (!b) return; skips = [...skips.filter((x) => x.date !== b.dataset.hol), { date: b.dataset.hol, reason: b.dataset.why }].sort((a, c2) => a.date.localeCompare(c2.date)); drawSkips(); markDirty(); toast(`${b.dataset.why} added`) })
   // Switches save on their own, sending only their own key (the server keeps the rest).
